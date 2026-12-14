@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.voiceread.offline">
+
+    <!-- दूसरी ऐप्स के ऊपर फ्लोटिंग बटन दिखाने के लिए -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <application
+        android:allowBackup="true"
+        android:label="VoiceRead Offline"
+        android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- स्क्रीन का टेक्स्ट पढ़ने वाली Accessibility Service -->
+        <service
+            android:name=".ScreenReaderService"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+    </application>
+</manifest>
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackSpoken"
+    android:accessibilityFlags="flagReportViewIds|flagRetrieveInteractiveWindows"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/service_description"
+    android:notificationTimeout="100" />
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/floatingRoot"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="#E61E1E2E"
+    android:elevation="8dp"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:padding="6dp">
+
+    <Button
+        android:id="@+id/btnPlay"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:backgroundTint="#4CAF50"
+        android:text="▶"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/btnStop"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="4dp"
+        android:backgroundTint="#F44336"
+        android:text="■"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnVoice"
+        android:layout_width="48dp"
+        android:layout_height="44dp"
+        android:layout_marginStart="4dp"
+        android:backgroundTint="#2196F3"
+        android:text="👩"
+        android:textSize="16sp" />
+</LinearLayout>
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#12121A"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="VoiceRead Offline"
+        android:textColor="#FFFFFF"
+        android:textSize="26sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="32dp"
+        android:gravity="center"
+        android:text="पूरी तरह ऑफलाइन • मेल/फीमेल वॉइस • दूसरी ऐप्स पर काम करे"
+        android:textColor="#AAAAAA"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnOverlayPerm"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="16dp"
+        android:text="1. फ्लोटिंग बटन की परमिशन दें" />
+
+    <Button
+        android:id="@+id/btnAccessPerm"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginBottom="16dp"
+        android:text="2. स्क्रीन रीडर सर्विस ऑन करें" />
+
+    <Button
+        android:id="@+id/btnTtsSettings"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:backgroundTint="#333344"
+        android:text="3. ऑफलाइन हिंदी वॉइस डेटा चेक करें" />
+</LinearLayout>
+package com.voiceread.offline
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Button
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        findViewById<Button>(R.id.btnOverlayPerm).setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "फ्लोटिंग परमिशन पहले से ऑन है ✅", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        findViewById<Button>(R.id.btnAccessPerm).setOnClickListener {
+            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            startActivity(intent)
+            Toast.makeText(this, "लिस्ट में 'VoiceRead Offline' को ऑन करें", Toast.LENGTH_LONG).show()
+        }
+
+        findViewById<Button>(R.id.btnTtsSettings).setOnClickListener {
+            val intent = Intent("com.android.settings.TTS_SETTINGS")
+            startActivity(intent)
+        }
+    }
+}
+package com.voiceread.offline
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.os.Build
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
+import android.widget.Toast
+import java.util.Locale
+
+class ScreenReaderService : AccessibilityService(), TextToSpeech.OnInitListener {
+
+    private lateinit var windowManager: WindowManager
+    private var floatingView: View? = null
+    private var tts: TextToSpeech? = null
+
+    private var isFemale = true
+    private var maleVoice: Voice? = null
+    private var femaleVoice: Voice? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        tts = TextToSpeech(this, this)
+        setupFloatingWidget()
+    }
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val hindiLocale = Locale("hi", "IN")
+            tts?.language = hindiLocale
+            loadOfflineVoices(hindiLocale)
+        }
+    }
+
+    // फोन में मौजूद ऑफलाइन मेल और फीमेल वॉइस को ऑटोमैटिक ढूँढना
+    private fun loadOfflineVoices(locale: Locale) {
+        val voices = tts?.voices?.filter {
+            it.locale.language == locale.language && !it.isNetworkConnectionRequired
+        } ?: emptyList()
+
+        // Google TTS के ऑफलाइन वॉइस पैटर्न के हिसाब से मेल/फीमेल अलग करना
+        femaleVoice = voices.firstOrNull {
+            it.name.contains("female", true) || it.name.contains("hia", true) || it.name.contains("hid", true)
+        } ?: voices.firstOrNull()
+
+        maleVoice = voices.firstOrNull {
+            it.name.contains("male", true) || it.name.contains("hie", true) || it.name.contains("hic", true)
+        } ?: voices.lastOrNull()
+
+        applyCurrentVoice()
+    }
+
+    private fun applyCurrentVoice() {
+        if (isFemale) {
+            if (femaleVoice != null) {
+                tts?.voice = femaleVoice
+                tts?.setPitch(1.0f)
+            } else {
+                tts?.setPitch(1.15f) // अगर अलग फीमेल पैक न हो तो पिच से एडजस्ट करें
+            }
+        } else {
+            if (maleVoice != null && maleVoice != femaleVoice) {
+                tts?.voice = maleVoice
+                tts?.setPitch(1.0f)
+            } else {
+                tts?.setPitch(0.75f) // अगर अलग मेल पैक न हो तो भारी पिच का उपयोग करें
+            }
+        }
+        tts?.setSpeechRate(1.0f)
+    }
+
+    private fun setupFloatingWidget() {
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        floatingView = LayoutInflater.from(this).inflate(R.layout.floating_widget, null)
+
+        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        } else {
+            @Suppress("DEPRECATION")
+            WindowManager.LayoutParams.TYPE_PHONE
+        }
+
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            layoutType,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 20
+            y = 300
+        }
+
+        windowManager.addView(floatingView, params)
+
+        val btnPlay = floatingView!!.findViewById<Button>(R.id.btnPlay)
+        val btnStop = floatingView!!.findViewById<Button>(R.id.btnStop)
+        val btnVoice = floatingView!!.findViewById<Button>(R.id.btnVoice)
+
+        // स्क्रीन का टेक्स्ट पढ़ना शुरू करें
+        btnPlay.setOnClickListener {
+            readCurrentScreen()
+        }
+
+        // आवाज़ तुरंत बंद करें
+        btnStop.setOnClickListener {
+            tts?.stop()
+        }
+
+        // मेल और फीमेल वॉइस के बीच स्विच करें
+        btnVoice.setOnClickListener {
+            isFemale = !isFemale
+            btnVoice.text = if (isFemale) "👩" else "👨"
+            applyCurrentVoice()
+            val mode = if (isFemale) "फीमेल वॉइस" else "मेल वॉइस"
+            Toast.makeText(this, mode, Toast.LENGTH_SHORT).show()
+        }
+
+        // फ्लोटिंग बार को स्क्रीन पर कहीं भी खिसकाने (Drag) के लिए
+        floatingView!!.setOnTouchListener(object : View.OnTouchListener {
+            private var initialX = 0
+            private var initialY = 0
+            private var touchX = 0f
+            private var touchY = 0f
+
+            override fun onTouch(v: View, event: MotionEvent): Boolean {
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        initialX = params.x
+                        initialY = params.y
+                        touchX = event.rawX
+                        touchY = event.rawY
+                        return true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        params.x = initialX + (event.rawX - touchX).toInt()
+                        params.y = initialY + (event.rawY - touchY).toInt()
+                        windowManager.updateViewLayout(floatingView, params)
+                        return true
+                    }
+                }
+                return false
+            }
+        })
+    }
+
+    // दूसरी ऐप की स्क्रीन से सारा टेक्स्ट इकट्ठा करना
+    private fun readCurrentScreen() {
+        val rootNode = rootInActiveWindow ?: return
+        val extractedText = StringBuilder()
+        collectTextFromNode(rootNode, extractedText)
+
+        val finalText = extractedText.toString().trim()
+        if (finalText.isEmpty()) {
+            Toast.makeText(this, "स्क्रीन पर कोई टेक्स्ट नहीं मिला", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        speakInChunks(finalText)
+    }
+
+    private fun collectTextFromNode(node: AccessibilityNodeInfo?, sb: StringBuilder) {
+        if (node == null) return
+        if (node.text != null && node.text.isNotBlank()) {
+            sb.append(node.text).append("। ")
+        }
+        for (i in 0 until node.childCount) {
+            collectTextFromNode(node.getChild(i), sb)
+        }
+    }
+
+    // स्मार्ट सेंटेंस चंकर: लंबे नोट्स को छोटे वाक्यों में तोड़कर तुरंत बोलना शुरू करना
+    private fun speakInChunks(fullText: String) {
+        tts?.stop()
+        val sentences = fullText.split(Regex("[।.?!\\n]+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+
+        sentences.forEachIndexed { index, sentence ->
+            val queueMode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+            tts?.speak(sentence, queueMode, null, "chunk_$index")
+        }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // बैटरी बचाने के लिए यहाँ कुछ नहीं किया गया; रीडिंग सिर्फ Play बटन दबाने पर होगी
+    }
+
+    override fun onInterrupt() {
+        tts?.stop()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        tts?.stop()
+        tts?.shutdown()
+        if (floatingView != null) {
+            windowManager.removeView(floatingView)
+        }
+    }
+}
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "VoiceReadOffline"
+include ':app'
